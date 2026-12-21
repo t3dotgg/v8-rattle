@@ -1,5 +1,19 @@
 # V8 in Rattle
 
+> [!CAUTION]
+> ## EXPERIMENTAL. DO NOT USE THIS.
+>
+> This is a research experiment and a benchmark, **not a JavaScript engine to use for anything**. Not in production, not in a side project, and never with code that you don't trust.
+>
+> - **It is not secure.** 135 changes were made to V8's engine, and nobody has finished checking whether they weaken V8's sandbox. Because of them, two of V8's own sandbox test programs end differently than in stock V8, and nobody has looked into why.
+> - **No person has reviewed it.** AI agents wrote the translator, the changes and the code by hand within two days. AI agents also did all of the checking.
+> - **Nothing is proved.** It is built with Rattle's proofs turned off, so none of Rattle's guarantees hold. Nearly all of the code is `unsafe`.
+> - **It is not maintained.** It gets no security fixes, neither its own nor V8's.
+>
+> It has nothing to do with Google, the V8 team or Anthropic. **Please don't report problems with it to V8 or Chromium.** `SECURITY.md` and `docs/` are V8's own files and speak about V8, not about this repository.
+>
+> If you want a JavaScript engine, use [the real V8](https://v8.dev).
+
 V8 15.9.128.73 for x64 Linux, with its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
 garbage collector, WebAssembly, regular expressions, Intl, the inspector, the snapshot, Torque, `d8`, V8's tests in C++ (cctest, unittests and the others), its fuzzers, samples
 and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. About a tenth of the inline
